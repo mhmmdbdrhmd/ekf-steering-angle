@@ -1,0 +1,13 @@
+# Runtime + development dependencies.
+#
+# The library itself needs only numpy.  matplotlib is required to regenerate
+# the figures, pytest to run the test suite.
+#
+# Lower bounds are the oldest versions this has been exercised against; upper
+# bounds guard against the next major release changing behaviour underneath a
+# reproducibility claim, since every figure and test number here comes from a
+# seeded generator.
+
+numpy>=1.21,<3
+matplotlib>=3.5,<4
+pytest>=7.0,<10

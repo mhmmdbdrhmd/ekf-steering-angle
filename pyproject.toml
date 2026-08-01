@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ekf-steering-angle"
+version = "0.1.0"
+description = "Steering angle estimation from wheel encoders alone, with a two-state EKF and zero-velocity updates"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "Mohammad Badri Ahmadi" }]
+keywords = [
+    "kalman-filter",
+    "sensor-fusion",
+    "wheel-encoder",
+    "steering-angle",
+    "odometry",
+    "zupt",
+    "vehicle-dynamics",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = ["numpy>=1.21"]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.5"]
+dev = ["pytest>=7.0", "matplotlib>=3.5"]
+
+[project.urls]
+Homepage = "https://github.com/mhmmdbdrhmd/ekf-steering-angle"
+Source = "https://github.com/mhmmdbdrhmd/ekf-steering-angle"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+# Make `pytest` work on a fresh clone without `pip install -e .` first.
+pythonpath = ["src"]
