@@ -22,6 +22,9 @@ The pieces, in the order they compose:
     ZUPT / manoeuvre gating / slew cap, fixed-lag smoother, amplitude map.
 :mod:`~ekf_steering_angle.nonlinear`
     Amplitude correction as an odd map, because the under-read is not constant.
+:mod:`~ekf_steering_angle.plausibility`
+    **Accuracy is not the objective.**  RMSE alongside physical feasibility,
+    spectral content and latency -- read this before trusting any error number.
 :mod:`~ekf_steering_angle.leakage`
     Scramble test and leave-one-out -- proof that the reference never leaks.
 :mod:`~ekf_steering_angle.calibration`
@@ -55,6 +58,8 @@ from .leakage import (LOOFold, LOOReport, ScrambleReport, leave_one_out,
                       scramble_test)
 from .nonlinear import (OddMap, apply_odd_map, fit_odd_map,
                         local_correction_ratio)
+from .plausibility import (Scorecard, accel_tail, dominates, evaluate,
+                           hf_fraction)
 from .calibration import (apply_amplitude_scale, apply_scale,
                           fit_amplitude_scale, fit_scale)
 from .ekf import EKFConfig, EKFOutput, joseph_update, run_ekf
@@ -98,6 +103,8 @@ __all__ = [
     # the full cascade
     "AngleFilterConfig", "CascadeConfig", "CascadeResult",
     "run_angle_filter", "fixed_lag_smooth", "run_cascade",
+    # plausibility -- accuracy is not the objective
+    "Scorecard", "accel_tail", "hf_fraction", "evaluate", "dominates",
     # leakage proofs
     "ScrambleReport", "LOOFold", "LOOReport", "scramble_test", "leave_one_out",
     # metrics + pipeline

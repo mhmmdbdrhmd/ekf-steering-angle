@@ -15,6 +15,59 @@ seeded synthetic drive that ships with the repository.
 
 ---
 
+
+## Accuracy is not the objective
+
+The most important thing in this repository is a warning, so it goes first.
+
+It is easy to build an estimator with an excellent RMSE that cannot be put on a
+vehicle. Three constraints matter at least as much, and none of them appear in an
+error norm:
+
+| Constraint | Why it bites |
+|---|---|
+| **Physical feasibility** | A drawbar has mass and is dragged by a rolling vehicle. Its angular acceleration is bounded. An estimate demanding accelerations the linkage cannot produce is reporting motion that never happened — and controllers downstream differentiate that signal and act on it. |
+| **Spectral content** | The true trajectory is band-limited. An estimate carrying more high-frequency power than the reference is manufacturing detail, whatever its RMSE. |
+| **Latency** | A smoother that peeks ahead is not deployable at all. A causal one lagging half a second is deployable and useless — the vehicle has already turned. |
+
+The trap is concrete. A wide moving average will often **beat a well-tuned Kalman
+filter on RMSE** while producing angular accelerations an order of magnitude beyond
+anything the machine can do — and, with a centred window, while quietly reading
+samples from the future. Scoring on RMSE alone actively selects for that estimator.
+
+So the objective is not "minimise RMSE". It is:
+
+```
+minimise    RMSE
+subject to  accel_p99.9  <=  the reference signal's own
+            hf_fraction  <=  the reference signal's own
+            latency      <=  the deployment budget
+```
+
+`plausibility.evaluate()` reports all four together; `dominates()` compares two
+estimators across the whole set. An infeasible estimate never dominates a feasible
+one no matter how good its RMSE looks.
+
+## An honest negative result
+
+This repository implements channel conditioning — causal Hampel rejection and a
+speed-adaptive per-wheel Kalman smoother applied to the raw interval channels
+*before* the ratio is taken. The motivating argument is that the ratio amplifies
+per-channel noise most severely near straight-ahead, so the noise should be removed
+while each channel is still a single smooth high-SNR signal.
+
+**On the synthetic generator here, that does not help.** Conditioning before the
+ratio is monotonically worse than filtering after it at every noise level tested,
+and each conditioning stage added makes it worse than the last. The generator models
+independent per-sample jitter, which offers nothing for per-channel conditioning to
+exploit.
+
+The code is included because the architecture is worth having and worth testing on
+your own data, where the noise structure may differ. It is documented as unproven
+rather than quietly presented as a win. If you reproduce a regime where it helps,
+that would be worth knowing.
+
+
 ## Verify it in thirty seconds
 
 ```bash
