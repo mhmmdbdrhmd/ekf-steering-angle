@@ -48,25 +48,42 @@ subject to  accel_p99.9  <=  the reference signal's own
 estimators across the whole set. An infeasible estimate never dominates a feasible
 one no matter how good its RMSE looks.
 
-## An honest negative result
+## The method, and what is actually established
 
-This repository implements channel conditioning — causal Hampel rejection and a
-speed-adaptive per-wheel Kalman smoother applied to the raw interval channels
-*before* the ratio is taken. The motivating argument is that the ratio amplifies
-per-channel noise most severely near straight-ahead, so the noise should be removed
-while each channel is still a single smooth high-SNR signal.
+The estimator is a causal cascade:
 
-**On the synthetic generator here, that does not help.** Conditioning before the
-ratio is monotonically worse than filtering after it at every noise level tested,
-and each conditioning stage added makes it worse than the last. The generator models
-independent per-sample jitter, which offers nothing for per-channel conditioning to
-exploit.
+```
+intervals -> validity -> causal Hampel -> speed-adaptive per-wheel KF
+          -> geometry on CONDITIONED channels
+          -> angle KF: ZUPT + manoeuvre-gated R + Huber + speed-scaled slew cap
+          -> causal fixed-lag RTS smoother (bounded latency)
+          -> frozen odd amplitude map
+```
 
-The code is included because the architecture is worth having and worth testing on
-your own data, where the noise structure may differ. It is documented as unproven
-rather than quietly presented as a win. If you reproduce a regime where it helps,
-that would be worth knowing.
+`run_cascade()` is that pipeline. `run_pipeline()` is an earlier, simpler
+two-estimator variant kept for comparison; it is not the recommended path.
 
+**What is established here.** The zero-velocity update is necessary, not optional —
+without it the covariance inflates through a stop and the estimate walks away, and
+the aggregate RMSE hides this completely (there is a test named after that fact).
+The amplitude correction has to be amplitude-dependent: a single multiplier
+over-corrects small deviations and under-corrects large ones. And the no-leakage
+property is *proven* by a scramble test that asserts bit-identical output when the
+reference is destroyed, plus leave-one-out on the calibration constants.
+
+**What is not established.** Whether conditioning the channels *before* the ratio
+beats filtering after it is **undecided**. On this generator, ratio-first wins on
+RMSE — but both violate the plausibility constraints above, so RMSE is not a valid
+tiebreaker between them, and the generator's reference trajectory is smoother than
+field data (every filter tested overshoots its acceleration tail by more than an
+order of magnitude). Deciding this needs a generator whose reference has realistic
+acceleration content. Until then the conditioning stage is offered, documented, and
+explicitly not claimed as a win.
+
+**Constants are derived from the data, not hard-coded.** They are absolute
+magnitudes in microseconds and degrees, and they scale with encoder resolution,
+wheel size and cycle rate — a value tuned on one vehicle silently mistunes the next.
+Pin them once you have characterised your own machine.
 
 ## Verify it in thirty seconds
 

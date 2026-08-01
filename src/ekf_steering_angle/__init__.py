@@ -36,15 +36,19 @@ The pieces, in the order they compose:
 :mod:`~ekf_steering_angle.amplitude`
     Extrema detection and amplitude-attenuation analysis.
 :mod:`~ekf_steering_angle.pipeline`
-    All of the above, wired together.
+    An earlier two-estimator variant, kept for comparison.  Prefer
+    :func:`~ekf_steering_angle.cascade.run_cascade`.
 
 Quick start::
 
-    from ekf_steering_angle import make_drive, run_pipeline, rmse
+    from ekf_steering_angle import make_drive, run_cascade, evaluate
 
     drive = make_drive(seed=7)
-    result = run_pipeline(drive)
-    print(rmse(result.ekf.angle, drive.angle_true, result.moving))
+    result = run_cascade(drive)
+    print(evaluate(result.angle, drive.angle_true, dt=0.02, latency_s=0.10))
+
+Score with :func:`~ekf_steering_angle.plausibility.evaluate`, not a bare RMSE --
+see that module for why.
 """
 
 from .amplitude import (ExtremaConfig, find_extrema, fit_extrema_scale,
