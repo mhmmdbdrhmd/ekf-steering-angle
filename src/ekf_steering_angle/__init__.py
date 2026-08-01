@@ -11,9 +11,19 @@ The pieces, in the order they compose:
 :mod:`~ekf_steering_angle.synth`
     Reproducibly seeded synthetic encoder streams.  Every number in this
     repository comes from here.
+:mod:`~ekf_steering_angle.channels`
+    **Conditioning the wheel channels before the ratio** -- the central idea.
+    Causal Hampel rejection plus a speed-adaptive per-wheel Kalman smoother.
 :mod:`~ekf_steering_angle.estimators`
     Two complementary estimators of the same geometric quantity, each with an
     explicit validity region.
+:mod:`~ekf_steering_angle.cascade`
+    The full causal cascade: conditioned channels, geometry, angle filter with
+    ZUPT / manoeuvre gating / slew cap, fixed-lag smoother, amplitude map.
+:mod:`~ekf_steering_angle.nonlinear`
+    Amplitude correction as an odd map, because the under-read is not constant.
+:mod:`~ekf_steering_angle.leakage`
+    Scramble test and leave-one-out -- proof that the reference never leaks.
 :mod:`~ekf_steering_angle.calibration`
     Least-squares scale calibration against a reference.
 :mod:`~ekf_steering_angle.ema`
@@ -36,6 +46,15 @@ Quick start::
 
 from .amplitude import (ExtremaConfig, find_extrema, fit_extrema_scale,
                         motion_start_index, scale_correction_report)
+from .cascade import (AngleFilterConfig, CascadeConfig, CascadeResult,
+                      fixed_lag_smooth, run_angle_filter, run_cascade)
+from .channels import (ChannelConditionerConfig, ConditionedChannels,
+                       HampelConfig, WheelKFConfig, condition_channels,
+                       hampel_causal, wheel_channel_kf)
+from .leakage import (LOOFold, LOOReport, ScrambleReport, leave_one_out,
+                      scramble_test)
+from .nonlinear import (OddMap, apply_odd_map, fit_odd_map,
+                        local_correction_ratio)
 from .calibration import (apply_amplitude_scale, apply_scale,
                           fit_amplitude_scale, fit_scale)
 from .ekf import EKFConfig, EKFOutput, joseph_update, run_ekf
@@ -70,6 +89,17 @@ __all__ = [
     # amplitude
     "ExtremaConfig", "find_extrema", "fit_extrema_scale", "motion_start_index",
     "scale_correction_report",
+    # channel conditioning -- filter BEFORE the ratio
+    "HampelConfig", "WheelKFConfig", "ChannelConditionerConfig",
+    "ConditionedChannels", "hampel_causal", "wheel_channel_kf",
+    "condition_channels",
+    # amplitude as an odd map
+    "OddMap", "fit_odd_map", "apply_odd_map", "local_correction_ratio",
+    # the full cascade
+    "AngleFilterConfig", "CascadeConfig", "CascadeResult",
+    "run_angle_filter", "fixed_lag_smooth", "run_cascade",
+    # leakage proofs
+    "ScrambleReport", "LOOFold", "LOOReport", "scramble_test", "leave_one_out",
     # metrics + pipeline
     "rmse", "moving_mask", "max_abs_error",
     "PipelineConfig", "PipelineResult", "run_pipeline",
