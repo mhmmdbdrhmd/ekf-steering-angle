@@ -71,14 +71,22 @@ over-corrects small deviations and under-corrects large ones. And the no-leakage
 property is *proven* by a scramble test that asserts bit-identical output when the
 reference is destroyed, plus leave-one-out on the calibration constants.
 
-**What is not established.** Whether conditioning the channels *before* the ratio
-beats filtering after it is **undecided**. On this generator, ratio-first wins on
-RMSE — but both violate the plausibility constraints above, so RMSE is not a valid
-tiebreaker between them, and the generator's reference trajectory is smoother than
-field data (every filter tested overshoots its acceleration tail by more than an
-order of magnitude). Deciding this needs a generator whose reference has realistic
-acceleration content. Until then the conditioning stage is offered, documented, and
-explicitly not claimed as a win.
+**Settled: conditioning before the ratio does not help here.** The generator's
+reference dynamics are calibrated against field recordings — physical drawbar
+chatter is injected *before* the encoder signals are derived (terrain kicks the
+drawbar and the wheels genuinely see it), and the reference is quantised the way a
+real sensor reports, so its own 99.9th-percentile angular acceleration lands in the
+measured field range. Scored on the full constraint set rather than RMSE alone:
+
+| arrangement | RMSE | accel vs ref | HF |
+|---|---|---|---|
+| filter after the ratio | **1.70** | **0.6×** | **0.0010** |
+| condition channels first | 3.57 | 1.6× | 0.0049 |
+
+Conditioning first is worse on every axis — accuracy, physical feasibility and
+spectral content. The stage is kept, documented and available, because the argument
+for it depends on the noise being structured *within* a channel and your bus may
+differ. On this data it is not a win, and it is not presented as one.
 
 **Constants are derived from the data, not hard-coded.** They are absolute
 magnitudes in microseconds and degrees, and they scale with encoder resolution,

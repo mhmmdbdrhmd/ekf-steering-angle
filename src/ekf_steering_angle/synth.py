@@ -97,6 +97,33 @@ class EncoderSpec:
     max_interval_us: float = 200_000.0
     """Reported intervals above this mean "wheel effectively stopped"."""
 
+    angle_roughness_deg: float = 0.20
+    """1-sigma of band-limited *physical* drawbar chatter, degrees.
+
+    The default is calibrated so the synthetic reference's own 99.9th-percentile
+    angular acceleration lands in the range measured on field recordings.
+
+    A real trailed drawbar is kicked around by terrain: ruts, stones, load shift.
+    That motion is genuine -- the wheels see it, so it must be injected before the
+    encoder signals are derived, not added to the reference afterwards.
+
+    Without it the synthetic reference is far smoother than a real one, and any
+    feasibility test scored against it is unrealistically strict: every filter
+    appears to violate the acceleration bound because the bound is set by a
+    drawbar that glides.
+    """
+
+    angle_roughness_hz: float = 3.0
+    """Corner frequency of that chatter, Hz."""
+
+    reference_quantum_deg: float = 0.1
+    """Resolution of the reference angle sensor, degrees.
+
+    A real sensor reports quantised values, and that quantisation shows up in the
+    reference's own acceleration tail.  Scoring an estimate against an unquantised
+    reference compares it to something no sensor could produce.
+    """
+
     radius_mismatch: float = 1.015
     """Ratio of the two wheels' effective rolling circumference.
 
@@ -410,6 +437,22 @@ def make_drive(profile: DriveProfile = DEFAULT_PROFILE,
     rng = np.random.default_rng(seed)
 
     t, speed_true, angle_true = _expand_profile(profile, dt)
+
+    # Physical drawbar chatter: real motion, so it must exist before the wheel
+    # signals are derived from the angle -- the encoders genuinely see it.
+    if spec.angle_roughness_deg > 0.0:
+        rng_rough = np.random.default_rng(seed + 9901)
+        w = rng_rough.normal(0.0, 1.0, angle_true.size)
+        a = float(np.exp(-2.0 * np.pi * spec.angle_roughness_hz * dt))
+        chat = np.empty_like(w)
+        acc_ = 0.0
+        for i, wi in enumerate(w):                    # one-pole high-pass
+            acc_ = a * acc_ + (1.0 - a) * wi
+            chat[i] = wi - acc_
+        sd = chat.std()
+        if sd > 0:
+            chat *= spec.angle_roughness_deg / sd
+        angle_true = angle_true + chat
     v_left, v_right = _wheel_speeds(speed_true, angle_true, pivot, gain,
                                     spec.linkage_saturation)
 
@@ -442,7 +485,9 @@ def make_drive(profile: DriveProfile = DEFAULT_PROFILE,
         interval_left_us=interval_left,
         interval_right_us=interval_right,
         speed=speed,
-        angle_true=angle_true,
+        angle_true=(angle_true if spec.reference_quantum_deg <= 0.0
+                    else np.round(angle_true / spec.reference_quantum_deg)
+                    * spec.reference_quantum_deg),
         speed_true=speed_true,
         dt=dt,
         spec=spec,

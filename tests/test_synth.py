@@ -27,8 +27,18 @@ def test_different_seeds_differ():
     b = make_drive(seed=8)
     assert not np.array_equal(a.interval_left_us, b.interval_left_us,
                               equal_nan=True)
-    # ...but the commanded profile is not random, so ground truth is unchanged.
-    assert np.array_equal(a.angle_true, b.angle_true)
+    # Ground truth also differs, because drawbar chatter is *physical* motion:
+    # terrain kicks the drawbar around and the wheels genuinely see it, so it is
+    # injected before the encoder signals are derived rather than added to the
+    # reference afterwards.  Turn the chatter off and the commanded profile is
+    # deterministic again.
+    assert not np.array_equal(a.angle_true, b.angle_true)
+
+    from ekf_steering_angle import EncoderSpec
+    smooth = EncoderSpec(angle_roughness_deg=0.0, reference_quantum_deg=0.0)
+    c = make_drive(seed=7, spec=smooth)
+    d = make_drive(seed=8, spec=smooth)
+    assert np.array_equal(c.angle_true, d.angle_true)
 
 
 def test_counters_are_monotone_integers(drive):
