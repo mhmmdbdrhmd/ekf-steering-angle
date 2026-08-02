@@ -27,10 +27,10 @@ def test_joseph_update_matches_the_standard_form_at_the_optimal_gain():
     x_j, P_j = joseph_update(x, P, 12.0, R, H)
 
     PHT = P @ H.T
-    S = float(H @ PHT) + R
+    S = (H @ PHT).item() + R
     K = PHT / S
     P_short = (np.eye(2) - K @ H) @ P
-    x_short = x + K[:, 0] * (12.0 - float(H @ x))
+    x_short = x + K[:, 0] * (12.0 - (H @ x).item())
 
     assert x_j == pytest.approx(x_short)
     assert P_j == pytest.approx(P_short)

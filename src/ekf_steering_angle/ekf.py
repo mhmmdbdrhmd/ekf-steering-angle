@@ -219,9 +219,9 @@ def joseph_update(x: np.ndarray, P: np.ndarray, z: float, R: float,
         any gain, which the short-form update does not guarantee.
     """
     PHT = P @ H.T                                  # (n, 1)
-    S = float(H @ PHT) + R                         # scalar innovation variance
+    S = (H @ PHT).item() + R                         # scalar innovation variance
     K = PHT / S                                    # (n, 1)
-    innovation = z - float(H @ x)
+    innovation = z - (H @ x).item()
     x = x + K[:, 0] * innovation
     I_KH = np.eye(x.size) - K @ H
     P = I_KH @ P @ I_KH.T + R * (K @ K.T)          # Joseph form
@@ -295,7 +295,7 @@ def run_ekf(count_angle, interval_angle, speed,
         # -- tick-interval measurement --------------------------------------
         R2 = _R_SKIP
         if np.isfinite(m2[i]) and not stationary:
-            innovation = m2[i] - float(H_angle @ x)
+            innovation = m2[i] - (H_angle @ x).item()
             out_inn[i] = innovation
             sigma = config.r_interval * max(1.0, spd_c / config.v_ref_interval)
             huber = max(1.0, abs(innovation) / config.huber_gate) \

@@ -159,9 +159,9 @@ class CascadeResult:
 
 def _joseph(x, P, z, R, H):
     PHT = P @ H.T
-    S = float(H @ PHT) + R
+    S = (H @ PHT).item() + R
     K = PHT / S
-    innovation = z - float(H @ x)
+    innovation = z - (H @ x).item()
     x = x + K[:, 0] * innovation
     A = np.eye(P.shape[0]) - K @ H
     P = A @ P @ A.T + (K * R) @ K.T
@@ -237,7 +237,7 @@ def run_angle_filter(measurement, speed,
                 n_zupt += 1
             bias *= (1.0 - alpha)
         elif np.isfinite(z[i]):
-            innovation = z[i] - float(H_ang @ x)
+            innovation = z[i] - (H_ang @ x).item()
             bias = (1.0 - alpha) * bias + alpha * innovation   # SIGNED
 
             if config.use_gate:
