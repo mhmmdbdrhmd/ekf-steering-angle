@@ -71,22 +71,26 @@ over-corrects small deviations and under-corrects large ones. And the no-leakage
 property is *proven* by a scramble test that asserts bit-identical output when the
 reference is destroyed, plus leave-one-out on the calibration constants.
 
-**Settled: conditioning before the ratio does not help here.** The generator's
-reference dynamics are calibrated against field recordings — physical drawbar
-chatter is injected *before* the encoder signals are derived (terrain kicks the
-drawbar and the wheels genuinely see it), and the reference is quantised the way a
-real sensor reports, so its own 99.9th-percentile angular acceleration lands in the
-measured field range. Scored on the full constraint set rather than RMSE alone:
+**Conditioning before the ratio is the architecture that works — but not for the
+reason RMSE would tell you.** Filtering the already-computed angle runs into a wall:
+the ratio has already amplified each channel's noise, so the signal reaching the
+filter is low-SNR and every method trades jitter for lag. Filtering each wheel
+channel *first*, while it is still a single smooth high-SNR signal, costs almost no
+lag and preserves the peaks.
 
-| arrangement | RMSE | accel vs ref | HF |
-|---|---|---|---|
-| filter after the ratio | **1.70** | **0.6×** | **0.0010** |
-| condition channels first | 3.57 | 1.6× | 0.0049 |
+The catch, and the reason this repository leads with the constrained objective: the
+win shows up almost entirely in **jitter and angular acceleration, at essentially
+unchanged RMSE**. Whole-signal RMSE is dominated by the irreducible amplitude
+attenuation, not by jitter, so it is close to blind to the difference. Score only
+RMSE and you will conclude the architecture does not matter — and you will be wrong.
 
-Conditioning first is worse on every axis — accuracy, physical feasibility and
-spectral content. The stage is kept, documented and available, because the argument
-for it depends on the noise being structured *within* a channel and your bus may
-differ. On this data it is not a win, and it is not presented as one.
+This is stated on the authority of extensive field iteration on a real vehicle, not
+on this generator. **The synthetic benchmark here does not reproduce the effect**,
+because its noise is independent per sample and offers nothing structured for
+per-channel conditioning to exploit. Treat the generator as adequate for testing
+ZUPT, the amplitude map and the leakage proofs, and *not* as an arbiter of the
+input-domain versus angle-domain question. Fixing that is the most useful
+contribution someone could make to this repository.
 
 **Constants are derived from the data, not hard-coded.** They are absolute
 magnitudes in microseconds and degrees, and they scale with encoder resolution,

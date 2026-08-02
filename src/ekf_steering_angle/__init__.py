@@ -63,7 +63,7 @@ from .leakage import (LOOFold, LOOReport, ScrambleReport, leave_one_out,
 from .nonlinear import (OddMap, apply_odd_map, fit_odd_map,
                         local_correction_ratio)
 from .plausibility import (Scorecard, accel_tail, dominates, evaluate,
-                           hf_fraction)
+                           extrema_error, hf_fraction, window_max_deviation)
 from .calibration import (apply_amplitude_scale, apply_scale,
                           fit_amplitude_scale, fit_scale)
 from .ekf import EKFConfig, EKFOutput, joseph_update, run_ekf
@@ -108,7 +108,8 @@ __all__ = [
     "AngleFilterConfig", "CascadeConfig", "CascadeResult",
     "run_angle_filter", "fixed_lag_smooth", "run_cascade",
     # plausibility -- accuracy is not the objective
-    "Scorecard", "accel_tail", "hf_fraction", "evaluate", "dominates",
+    "Scorecard", "accel_tail", "hf_fraction", "extrema_error",
+    "window_max_deviation", "evaluate", "dominates",
     # leakage proofs
     "ScrambleReport", "LOOFold", "LOOReport", "scramble_test", "leave_one_out",
     # metrics + pipeline

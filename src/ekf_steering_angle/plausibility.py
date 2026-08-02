@@ -42,7 +42,8 @@ from typing import Optional
 
 import numpy as np
 
-__all__ = ["Scorecard", "accel_tail", "hf_fraction", "evaluate", "dominates"]
+__all__ = ["Scorecard", "accel_tail", "hf_fraction", "extrema_error",
+           "window_max_deviation", "evaluate", "dominates"]
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,11 @@ class Scorecard:
 
     ref_accel_p999: float
     ref_hf_fraction: float
+    extrema_rmse: float = float("nan")
+    """Error at the reference's turning points -- the peak-lag metric."""
+
+    window_max_dev: float = float("nan")
+    """Worst sustained error over a multi-second window."""
 
     @property
     def feasible(self) -> bool:
@@ -78,7 +84,69 @@ class Scorecard:
         flag = "ok " if self.feasible else "VIOLATES"
         return (f"RMSE {self.rmse:6.3f} | accel {self.accel_p999:9.0f} "
                 f"({self.accel_ratio:5.1f}x ref) | HF {self.hf_fraction:.4f} "
-                f"| lag {self.latency_s*1000:5.0f} ms | {flag}")
+                f"| extrema {self.extrema_rmse:6.3f} | lag "
+                f"{self.latency_s*1000:5.0f} ms | {flag}")
+
+
+def extrema_error(estimate, reference, dt: float, prominence: float = 5.0,
+                  min_separation_s: float = 1.0) -> float:
+    """RMS error **at the reference's turning points**, after a best-fit scale.
+
+    The metric that catches the smoothing/peak trade-off, and the reason it needs
+    to exist: a filter can look excellent on whole-signal RMSE while rounding off
+    every extreme, because extrema are a small fraction of the samples. On a
+    vehicle those are the moments that matter -- the deepest part of a turn is
+    where a control loop most needs the truth.
+
+    A single best-fit scale is removed first, so this measures *peak tracking*
+    rather than the amplitude calibration, which is a separate concern.
+    """
+    est = np.asarray(estimate, dtype=float)
+    ref = np.asarray(reference, dtype=float)
+    use = np.isfinite(est) & np.isfinite(ref)
+    est, ref = est[use], ref[use]
+    if est.size < 8:
+        return float("nan")
+
+    pivot = float(np.median(ref))
+    d_ref, d_est = ref - pivot, est - pivot
+    denom = float(d_est @ d_est)
+    if denom > 0:
+        d_est = d_est * (float(d_est @ d_ref) / denom)
+
+    gap = max(1, int(round(min_separation_s / dt)))
+    peaks = []
+    for i in range(1, d_ref.size - 1):
+        if ((d_ref[i] >= d_ref[i - 1] and d_ref[i] >= d_ref[i + 1])
+                or (d_ref[i] <= d_ref[i - 1] and d_ref[i] <= d_ref[i + 1])):
+            lo, hi = max(0, i - gap), min(d_ref.size, i + gap + 1)
+            if abs(d_ref[i] - np.median(d_ref[lo:hi])) >= prominence:
+                if not peaks or i - peaks[-1] >= gap:
+                    peaks.append(i)
+    if not peaks:
+        return float("nan")
+    idx = np.asarray(peaks)
+    return float(np.sqrt(np.mean((d_est[idx] - d_ref[idx]) ** 2)))
+
+
+def window_max_deviation(estimate, reference, dt: float,
+                         window_s: float = 5.0) -> float:
+    """Worst error sustained over any window of ``window_s`` seconds.
+
+    Tail percentiles miss a bias that persists: an estimate can be wrong by a
+    steady margin for several seconds without ever producing an outlying sample.
+    This reports the largest such sustained excursion.
+    """
+    est = np.asarray(estimate, dtype=float)
+    ref = np.asarray(reference, dtype=float)
+    use = np.isfinite(est) & np.isfinite(ref)
+    err = np.abs(est[use] - ref[use])
+    k = max(1, int(round(window_s / dt)))
+    if err.size < k:
+        return float(err.max()) if err.size else float("nan")
+    c = np.concatenate([[0.0], np.cumsum(err)])
+    means = (c[k:] - c[:-k]) / k
+    return float(means.max())
 
 
 def accel_tail(x, dt: float, pct: float = 99.9) -> float:
@@ -125,6 +193,8 @@ def evaluate(estimate, reference, dt: float, latency_s: float = 0.0,
         latency_s=float(latency_s),
         ref_accel_p999=accel_tail(r, dt),
         ref_hf_fraction=hf_fraction(r, dt, cutoff_hz),
+        extrema_rmse=extrema_error(e, r, dt),
+        window_max_dev=window_max_deviation(e, r, dt),
     )
 
 
