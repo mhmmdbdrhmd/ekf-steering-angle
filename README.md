@@ -1,8 +1,33 @@
-# Steering angle from wheel encoders alone
+<h1 align="center">ekf-steering-angle</h1>
+<p align="center"><i>Steering angle from wheel encoders alone</i></p>
+<p align="center"><a href="https://github.com/mhmmdbdrhmd/ekf-steering-angle/actions"><img alt="tests" src="https://github.com/mhmmdbdrhmd/ekf-steering-angle/actions/workflows/tests.yml/badge.svg"></a> <img alt="Python" src="https://img.shields.io/badge/Python-3.9%20%E2%86%92%203.12-3776AB?style=flat-square&logo=python&logoColor=white"> <img alt="NumPy" src="https://img.shields.io/badge/NumPy-2.x%20ready-013243?style=flat-square&logo=numpy&logoColor=white"> <img alt="license" src="https://img.shields.io/badge/license-MIT-3FB950?style=flat-square"> <img alt="latency" src="https://img.shields.io/badge/latency-100%20ms%20causal-2DD4BF?style=flat-square"></p>
 
-[![tests](https://github.com/mhmmdbdrhmd/ekf-steering-angle/actions/workflows/tests.yml/badge.svg)](https://github.com/mhmmdbdrhmd/ekf-steering-angle/actions/workflows/tests.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
+> A causal cascade that recovers drawbar steering angle from two wheel encoders — and is scored on **physical plausibility and latency**, not RMSE.
+
+<details open>
+<summary><b>Contents</b></summary>
+<br>
+
+- [Accuracy is not the objective](#accuracy-is-not-the-objective)
+- [The method, and what is actually established](#the-method-and-what-is-actually-established)
+- [Verify it in thirty seconds](#verify-it-in-thirty-seconds)
+- [The problem](#the-problem)
+- [The geometry](#the-geometry)
+- [The synthetic drive](#the-synthetic-drive)
+- [Two estimators, two validity regions](#two-estimators-two-validity-regions)
+- [Calibration](#calibration)
+- [The filters](#the-filters)
+- [Zero-velocity updates](#zero-velocity-updates)
+- [Amplitude attenuation](#amplitude-attenuation)
+- [What this is, and what it is not](#what-this-is-and-what-it-is-not)
+- [Repository layout](#repository-layout)
+- [Usage](#usage)
+- [Tests](#tests)
+- [Author](#author)
+
+</details>
+
+---
 
 Recover a continuous steering-angle signal on a vehicle that has **no steering
 angle sensor**, using only the two wheel encoders already fitted for wheel-speed
